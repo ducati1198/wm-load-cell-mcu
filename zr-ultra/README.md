@@ -1,4 +1,4 @@
-WonderMaker ZR Ultra-S and ZR Ultra  -  load cell board (CELL) firmware V2 and flashing over CAN
+WonderMaker ZR Ultra-S and ZR Ultra  -  load cell board (CELL) firmware V3 and flashing over CAN
 ===================================================================================
 
 Credit: the idea and the first steps come from ducati1198 (Discord, GitHub name "ducati1198").
@@ -7,15 +7,17 @@ Thank you. Everything here was tested on a WonderMaker ZR Ultra-S, from a Raspbe
 WHAT IS IN HERE
   firmware/KLP_CELL_WM_ZRU_20251223_162212.bin
         the FACTORY application of the load cell board, read out of a real board (46732 bytes). Your way back.
+  firmware/KLP_CELL_WM_ZRU_RPI_V3_20261201.bin
+        the newest patched application (V3, 46888 bytes), made from V2: a touch must be confirmed by a fresh second sample.
   firmware/KLP_CELL_WM_ZRU_RPI_V2_20261117.bin
-        the patched application (V2, 46814 bytes), made from the factory file above.
+        the patched application V2 (46814 bytes), made from the factory file above. Way back from V3.
   firmware/KLP_CELL_WM_ZRU_20251223_162212_original_bootloader.bin
         the FACTORY bootloader of the board (3154 bytes). Way back for the bootloader.
   firmware/KLP_CELL_WM_ZRU_20251223_162212_new_bootloader.bin
         a new bootloader (CanBoot, 3798 bytes) that talks CAN on the pins the board really uses (PA11/PA12).
   bootloader_source/   config, patch and commit of that bootloader (CanBoot is GPLv3, source is yours)
   tools/flashtool.py   the factory flash tool (Katapult flashtool, GPLv3, Eric Callahan), unchanged copy
-  ../install.sh               the menu (in the main folder of the repo): 1) V2  2) factory  3) restore  b) check bootloader  u) update
+  ../install.sh               the menu (in the main folder of the repo): 1) V3  2) factory  3) restore  b) check bootloader  u) update
   4_restore_factory_bootloader.sh  menu option 3: original firmware + original bootloader, in software
   2_flash_app_can.sh          flash over CAN from the printer's Raspberry Pi or the factory screen board, no extra hardware
   lib_sudo.sh                 asks for the sudo password once; remembers the bootloader state
@@ -36,13 +38,13 @@ HOW IT WORKS
   NO Pico, NO wires, NO soldering.
 
 HOW TO FLASH
-  bash ../install.sh             menu: 1) flash V2   2) flash the original factory firmware
+  bash ../install.sh             menu: 1) flash V3   2) flash the original factory firmware
                                        3) restore the original (factory firmware + original bootloader)
                                        b) check the bootloader   u) update (GitHub version, git pull, firmware)
   or directly (from this folder):
   bash 2_flash_app_can.sh --check          only shows which bootloader the board has (read only)
   bash 2_flash_app_can.sh --dry-run        checks only, changes nothing (Klipper stops for a few seconds)
-  bash 2_flash_app_can.sh                  flash V2
+  bash 2_flash_app_can.sh                  flash the newest (V3)
   bash 2_flash_app_can.sh --factory        way back: factory application
   The script reads the CAN id from [mcu CELL] in ~/printer_data/config, stops Klipper, looks which bootloader
   is on the board, replaces it if it is the factory one (it asks first), jumps into the bootloader, flashes,

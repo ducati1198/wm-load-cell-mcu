@@ -6,10 +6,10 @@ Firmware and flash tools for the **load cell board (CELL)** of the **WonderMaker
 
 **Where is the board?** The load cell MCU board (`[mcu CELL]` in Klipper) is located **under the heated bed**. It is the board that reads the load cell used by the tool setter and the nozzle touch (offset calibration). This repo is only for that board. Nothing here changes the main board, the toolhead boards or the screen board.
 
-- Flash the patched firmware **V2**, or go back to the **original factory firmware**, over CAN.
+- Flash the patched firmware **V3** (the newest; V2 stays in the repo as a way back), or go back to the **original factory firmware**, over CAN.
 - **No SWD programmer, no Pico, no ST-Link, no wires, no soldering.** Everything runs from the printer's Raspberry Pi, or from the WonderMaker factory screen board, over the normal CAN cable.
 
-**Version 1.0.15** (2026-11-18). See [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md). Credit: ducati1198.
+**Version 1.0.16** (2026-12-01). See [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md). Credit: ducati1198.
 
 > ## ⚠️ Warning: read this first
 >
@@ -32,7 +32,7 @@ Firmware and flash tools for the **load cell board (CELL)** of the **WonderMaker
 
 ---
 
-## What V2 fixes
+## What V2 and V3 fix
 
 The factory firmware (`KLP_CELL_WM_ZRU_20251223_162212`) sometimes reads the load cell chip while the chip is
 already preparing its next sample. That gives a broken value, and a broken value can look like a touch.
@@ -48,6 +48,15 @@ V2 (`KLP_CELL_WM_ZRU_RPI_V2_20261117`) waits for a fresh sample before it reads.
 *(The retry numbers of the factory firmware were counted from the console during the runs; the nozzle tips were not checked for residue in those runs. The broken-read test needs no nozzle and is the better number.)*
 
 V2 is the factory firmware with that one change. Nothing else is different.
+
+**V3 (`KLP_CELL_WM_ZRU_RPI_V3_20261201`) goes one step further.** V2 still triggered the probe on ONE sample, so a broken read that slipped through during the touch could still look like a touch ("read error miss trigger"). With V3 the first sample over the limit only sets a flag. The next sample is read through the same resync step as in V2 (it waits for the chip's fresh sample), and it must also be over the limit before the probe triggers. A real touch triggers about 2 to 3 ms later; the Klipper side already accounts for that in the stop position.
+
+| Bench, nothing moving, 300 arm cycles per run | False touches |
+|---|---|
+| V2 | 28 (9.3%) |
+| V3, 6 runs of 300 | 0, 0, 5, 1, 1, 1 (8 in 1800, about 0.4%; without the one run with 5: 3 in 1500) |
+
+On a real full offset calibration with V3: 240 XY touches, 0 retries (V2 and the factory firmware: 15 in 271, 5.5%). The saved offsets were the same as in the run before. Tested on one printer (WonderMaker ZR Ultra-S, 2026-12-01), flashed over CAN with the menu. The way back to V2 is `bash zr-ultra/2_flash_app_can.sh --bin firmware/KLP_CELL_WM_ZRU_RPI_V2_20261117.bin` (or option 1 of an older checkout).
 
 ## Why a normal CAN flash does not work on this board
 
@@ -72,7 +81,7 @@ bootloader with one that uses PA11/PA12 (same CAN id as before). After that, fla
 
 - A WonderMaker ZR Ultra-S or ZR Ultra **run by a Raspberry Pi**, or by the **WonderMaker factory screen board** (the factory image), with Klipper in `~/klipper` and `~/klippy-env`.
 - The CAN interface `can0` up, and `[mcu CELL]` with its `canbus_uuid` in `~/printer_data/config`.
-- The load cell board running `KLP_CELL_WM_ZRU_20251223_162212` or V2. The tool stops by itself on anything else.
+- The load cell board running `KLP_CELL_WM_ZRU_20251223_162212`, V2 or V3. The tool stops by itself on anything else.
 - The printer idle, heaters off. Do not start this during a print.
 
 The factory screen board uses the same `install.sh` (no separate folder). Tested there: all menu options work (see the warning below: it is slower).
@@ -124,11 +133,11 @@ bash install.sh
 
 ![The install.sh menu](docs/menu.png)
 
-Choose `1` to install V2. The menu:
+Choose `1` to install V3 (the newest). The menu:
 
 | Key | What |
 |---|---|
-| `1` | Flash V2 |
+| `1` | Flash V3 (the newest firmware, named in `firmware/LATEST`) |
 | `2` | Flash the original factory firmware |
 | `3` | Put the board back to the original factory state (see [Way back](#way-back)) |
 | `b` | Check which bootloader the board has now (read only, Klipper stops for about 30 seconds) |
@@ -198,7 +207,7 @@ bootloader changed and you want that change. Check which firmware the board runs
 
 ## Used by the WonderMaker vanilla Klipper installer
 
-The installer [WM_Ultra_Vanilla_Klipper](https://github.com/ducati1198/WM_Ultra_Vanilla_Klipper) uses this project. At the end of a full install it reads the firmware name of the load cell board; if the board is not on the newest V2 it downloads this project into `~/wm-load-cell-mcu` and runs `zr-ultra/2_flash_app_can.sh` (it asks once). **Advanced > Load cell board** (`./installer.sh --load-cell`) opens the menu of this project. The installer reads `zr-ultra/firmware/LATEST` and the board's firmware name, so keep that file correct when a new firmware is added.
+The installer [WM_Ultra_Vanilla_Klipper](https://github.com/ducati1198/WM_Ultra_Vanilla_Klipper) uses this project. At the end of a full install it reads the firmware name of the load cell board; if the board is not on the newest firmware (V3) it downloads this project into `~/wm-load-cell-mcu` and runs `zr-ultra/2_flash_app_can.sh` (it asks once). **Advanced > Load cell board** (`./installer.sh --load-cell`) opens the menu of this project. The installer reads `zr-ultra/firmware/LATEST` and the board's firmware name, so keep that file correct when a new firmware is added.
 
 ## Install without the menu
 
@@ -207,7 +216,7 @@ One command, same checks and questions as the menu:
 ```bash
 cd ~/wm-load-cell-mcu/zr-ultra
 bash 2_flash_app_can.sh --dry-run     # checks only, changes nothing (Klipper stops for a few seconds)
-bash 2_flash_app_can.sh               # flash V2
+bash 2_flash_app_can.sh               # flash the newest firmware (V3)
 bash 2_flash_app_can.sh --factory     # flash the original factory firmware
 ```
 
@@ -235,7 +244,7 @@ sudo systemctl stop klipper
 python3 tools/flashtool.py -i can0 -u $UUID -r
 sleep 1
 python3 tools/flashtool.py -i can0 -q         # must show: Detected UUID: <your id>, Application: Katapult
-python3 tools/flashtool.py -i can0 -f firmware/KLP_CELL_WM_ZRU_RPI_V2_20261117.bin -u $UUID -v
+python3 tools/flashtool.py -i can0 -f firmware/KLP_CELL_WM_ZRU_RPI_V3_20261201.bin -u $UUID -v
 
 sudo systemctl start klipper
 ```
@@ -284,7 +293,7 @@ GP2 to SWCLK, GP3 to SWDIO, GND to GND (no 3.3 V wire).
 sudo apt install openocd
 bash 1_write_bootloader_swd.sh --dry-run    # does the probe see the board?
 bash 1_write_bootloader_swd.sh              # write the new bootloader   (--factory: the original one)
-bash 3_flash_app_swd.sh                     # write V2                   (--factory: the original firmware)
+bash 3_flash_app_swd.sh                     # write V2 (the SWD script still writes V2; V3 is flashed over CAN)                  (--factory: the original firmware)
 ```
 
 Both scripts save the whole flash to `~/wm-load-cell-mcu-backups/cell-backup-DATE/` first.
@@ -305,7 +314,8 @@ Both scripts save the whole flash to `~/wm-load-cell-mcu-backups/cell-backup-DAT
 | `zr-ultra/4_restore_factory_bootloader.sh` | Puts the board back to the original factory firmware and bootloader |
 | `zr-ultra/tools/cell_bl_soft.py` | Replaces the bootloader in software (`probe`, `trial`, `write FILE`) |
 | `zr-ultra/tools/flashtool.py` | The factory CAN flash tool (Katapult, unchanged copy) |
-| `zr-ultra/firmware/KLP_CELL_WM_ZRU_RPI_V2_20261117.bin` | V2 firmware |
+| `zr-ultra/firmware/KLP_CELL_WM_ZRU_RPI_V3_20261201.bin` | V3 firmware (newest, 46888 bytes) |
+| `zr-ultra/firmware/KLP_CELL_WM_ZRU_RPI_V2_20261117.bin` | V2 firmware (way back) |
 | `zr-ultra/firmware/KLP_CELL_WM_ZRU_20251223_162212.bin` | Original factory firmware, read out of a real board |
 | `zr-ultra/firmware/KLP_CELL_WM_ZRU_20251223_162212_new_bootloader.bin` | New bootloader, CAN on PA11/PA12 |
 | `zr-ultra/firmware/KLP_CELL_WM_ZRU_20251223_162212_original_bootloader.bin` | Original factory bootloader |

@@ -3,7 +3,7 @@
 #
 #   bash install.sh
 #
-#   1) Flash the newest patched firmware (V2)
+#   1) Flash the newest patched firmware (V3)
 #   2) Flash the original factory firmware (KLP_CELL_WM_ZRU_20251223_162212)
 #   3) Put the board back to the original factory state (factory firmware + original factory bootloader)
 #   b) Check which bootloader the board has (read only)
@@ -104,7 +104,7 @@ while true; do
   echo " Bootloader on the board: $(bl_state)"
   if newer "$REMOTE" "$VER"; then echo " NEW VERSION ON GITHUB: v$REMOTE  (type u to update)"; fi
   echo "=========================================================="
-  echo "  1) Flash V2        ${NEWFW:-KLP_CELL_WM_ZRU_RPI_V2_20261117}"
+  echo "  1) Flash V3        ${NEWFW:-KLP_CELL_WM_ZRU_RPI_V3_20261201}"
   echo "  2) Flash factory   KLP_CELL_WM_ZRU_20251223_162212"
   echo "  3) Restore original (factory firmware + original bootloader)"
   echo "  b) Check the bootloader of the board now (read only, Klipper stops for about 30 s)"

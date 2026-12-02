@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.16 - 2026-12-01
+- New firmware V3 (`KLP_CELL_WM_ZRU_RPI_V3_20261201`, 46888 bytes, md5 67b915b42b428bb99b099d2f5e962ac2) is now the newest (`firmware/LATEST`). The probe no longer triggers on one sample: the first sample over the limit sets a flag, and the next sample, read through the V2 resync step, must also be over the limit. A real touch triggers about 2 to 3 ms later. Bench with nothing moving: V2 28 false touches in 300 arm cycles, V3 8 in 1800 (about 0.4%). Real full offset calibration: 240 touches, 0 retries (before: 15 in 271).
+- V2 stays in `firmware/` as the way back. `tools/cell_bl_soft.py` knows V3 as a valid application, so option 3 (restore the original) still works from a board on V3. The menu and `2_flash_app_can.sh` offer V3.
+- `3_flash_app_swd.sh` (Pico rescue) still writes V2.
+- `zr-ultra/ANALYSIS.md`: how V3 was found and tested.
+
 ## 1.0.15 - 2026-11-18
 - The small `rpi/install.sh` that only forwarded to the new `install.sh` is removed. A clone older than 1.0.6 that updates through its old menu now has to run `bash install.sh` from the main folder once (`git pull`, then `bash install.sh`).
 
